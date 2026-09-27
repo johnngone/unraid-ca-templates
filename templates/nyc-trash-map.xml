@@ -17,7 +17,7 @@
   <Description>Explore NYC sanitation collection schedules on an interactive street map. NYC Trash Map periodically downloads official NYC data, validates and processes it, and stores generated map data in a persistent application-data directory.</Description>
 
   <Category>Other:</Category>
-  <WebUI>http://[IP]:[PORT:54711]/</WebUI>
+  <WebUI>http://[IP]:[PORT:8000]/</WebUI>
 
   <TemplateURL>https://raw.githubusercontent.com/johnngone/unraid-ca-templates/refs/heads/main/templates/nyc-trash-map.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/johnngone/nyc-trash-map/refs/heads/main/frontend/public/logo.png</Icon>
