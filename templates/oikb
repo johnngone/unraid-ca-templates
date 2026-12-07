@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Container version="2">
+  <Name>oikb</Name>
+  <Repository>ghcr.io/open-webui/oikb:latest</Repository>
+  <Registry>https://github.com/open-webui/oikb/pkgs/container/oikb</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/open-webui/oikb/issues</Support>
+  <Project>https://github.com/open-webui/oikb</Project>
+  <ReadMe>https://docs.openwebui.com/ecosystem/knowledge-base-sync/</ReadMe>
+  <Overview>oikb synchronizes local files and external document sources with Open WebUI Knowledge Bases. It supports incremental updates, scheduled synchronization, recursive scanning, filtering and sync history.&#13;
+&#13;
+This community-maintained template runs the upstream image in scheduler-only mode. No HTTP server or published port is required. OCR, text extraction and embeddings are handled separately by Open WebUI.&#13;
+&#13;
+FIRST-RUN SETUP:&#13;
+1. Create a dedicated Knowledge Base in Open WebUI and copy its UUID. Generate an API key with access to that Knowledge Base.&#13;
+2. Before starting the container, open the Unraid terminal and run the following commands to create a default configuration. They will not overwrite an existing configuration and will repair ownership of the dedicated oikb Appdata directory, including an existing SQLite database. Stop any running oikb container first. If using a custom Appdata path, change the path in these commands accordingly. Do not run this ownership repair on a shared Appdata directory or on the source Documents directory.&#13;
+&#13;
+d=/mnt/user/appdata/oikb&#13;
+mkdir -p "$d" &amp;&amp; (&#13;
+  if [ ! -e "$d/.oikb.yaml" ]; then&#13;
+    ( umask 027; set -C; printf '%s\n' 'sources:' '  - name: local-documents' '    source: /documents' '    kb-id: "${KNOWLEDGE_BASE_ID}"' '    interval: "${SYNC_INTERVAL:-30m}"' '    concurrency: 1' &gt; "$d/.oikb.yaml" ) || exit 1&#13;
+  fi&#13;
+  chown -R 1000:1000 "$d" &amp;&amp; chmod 750 "$d" &amp;&amp; chmod 640 "$d/.oikb.yaml"&#13;
+)&#13;
+&#13;
+3. Fill in Documents, Open WebUI URL, Open WebUI API Key and Knowledge Base ID in this template. Apply to start the container.&#13;
+4. Check the container logs. The initial sync may start immediately.&#13;
+&#13;
+OPTIONAL CONFIGURATION: Edit .oikb.yaml in the Appdata directory to change concurrency (integer, default 1), source name, filter.include, filter.exclude, filter.max-size, or notification settings. See upstream documentation for supported YAML options. Keep concurrency at 1 on resource-constrained systems. The interval and Knowledge Base ID fields in this template are interpolated by the generated YAML. If you use your own YAML, ensure it references these variables if desired.&#13;
+&#13;
+MAINTENANCE: docker exec oikb oikb validate --deep checks the configuration and server access; docker exec oikb oikb history shows sync history; docker exec oikb oikb failures lists processing failures; docker exec oikb oikb failures --clear allows failed files to retry on the next sync. A successful upload does not guarantee successful OCR or indexing.&#13;
+&#13;
+WARNING: Synchronization can remove documents from the destination Knowledge Base when files are deleted, missing or excluded from the source. Use a dedicated Knowledge Base. Confirm source mounts and filters before synchronization. The Documents mount is read-only, but the API can modify the destination Knowledge Base.</Overview>
+  <Category>Tools:Utilities</Category>
+  <ExtraSearchTerms>OpenWebUI Open WebUI RAG AI LLM Knowledge Base Sync Synchronization Documents Nextcloud</ExtraSearchTerms>
+  <License>MIT</License>
+  <WebUI/>
+  <TemplateURL>https://raw.githubusercontent.com/johnngone/unraid-ca-templates/refs/heads/main/templates/oikb.xml</TemplateURL>
+  <Icon>https://avatars.githubusercontent.com/u/158137808?s=200&amp;v=4</Icon>
+  <ExtraParams>--workdir /config</ExtraParams>
+  <PostArgs>daemon --no-server --config /config/.oikb.yaml</PostArgs>
+  <Requires>Open WebUI 0.9.6 or newer, an API key with Knowledge Base write access, a Knowledge Base UUID, and a readable .oikb.yaml in the Appdata directory. Appdata must be writable by the upstream container user (UID/GID 1000 for the current standard image). Create the YAML and repair Appdata ownership before starting the container using the instructions in Overview.</Requires>
+  <Config Name="Appdata" Target="/config" Default="/mnt/user/appdata/oikb" Mode="rw" Description="Persistent configuration and sync history. Must be writable by the container user. Create .oikb.yaml here before starting; see Overview." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/oikb</Config>
+  <Config Name="Documents" Target="/documents" Default="" Mode="ro" Description="Host directory containing documents. Subdirectories are scanned recursively. Confirm the directory is correct and accessible to the container user." Type="Path" Display="always" Required="true" Mask="false"></Config>
+  <Config Name="Open WebUI URL" Target="OPEN_WEBUI_URL" Default="" Mode="" Description="Base URL of your Open WebUI instance, including the port if needed. Use a reachable LAN address or a shared Docker network hostname." Type="Variable" Display="always" Required="true" Mask="false"></Config>
+  <Config Name="Open WebUI API Key" Target="OPEN_WEBUI_API_KEY" Default="" Mode="" Description="API key from Open WebUI Settings - Account. The key must permit access to file and Knowledge Base endpoints and the account must have write access to the destination Knowledge Base." Type="Variable" Display="always" Required="true" Mask="true"></Config>
+  <Config Name="Knowledge Base ID" Target="KNOWLEDGE_BASE_ID" Default="" Mode="" Description="UUID of the destination Knowledge Base. Used by the generated .oikb.yaml; a custom YAML must reference this variable to use this field." Type="Variable" Display="always" Required="true" Mask="false"></Config>
+  <Config Name="Sync Interval" Target="SYNC_INTERVAL" Default="30m" Mode="" Description="Interval used by the generated YAML. Examples: 5m, 30m, 1h, 1d, or a cron expression." Type="Variable" Display="always" Required="true" Mask="false">30m</Config>
+  <Config Name="Configuration Directory" Target="OIKB_CONFIG_DIR" Default="/config" Mode="" Description="Persistent oikb configuration and history directory. Keep /config unless intentionally changing the storage layout." Type="Variable" Display="advanced-hide" Required="true" Mask="false">/config</Config>
+  <Config Name="Log Format" Target="LOG_FORMAT" Default="text" Mode="" Description="Daemon log format: text or json." Type="Variable" Display="advanced" Required="false" Mask="false">text</Config>
+  <Config Name="Log Level" Target="LOG_LEVEL" Default="INFO" Mode="" Description="Daemon log verbosity on versions supporting LOG_LEVEL: DEBUG, INFO, WARNING or ERROR." Type="Variable" Display="advanced" Required="false" Mask="false">INFO</Config>
+</Container>
